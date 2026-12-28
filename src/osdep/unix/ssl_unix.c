@@ -89,6 +89,7 @@ static long ssl_abort (SSLSTREAM *stream);
 #define SSL_CTX_TYPE SSL_CTX
 #else
 #define SSL_CTX_TYPE SSL
+#define ASN1_STRING_get0_data ASN1_STRING_data
 #endif /* OPENSSL_1_1_0 */
 
 #if ! defined(OPENSSL_3_0)
@@ -573,7 +574,7 @@ static char *ssl_validate_cert (X509 *cert,char *host)
 	           /* older versions of OpenSSL use "ia5" instead of dNSName */
 	      for (i = 0; ret && (i < n); i++)
 		  if ((name = sk_GENERAL_NAME_value (ext,i)) &&
-		     (name->type = GEN_DNS) && (s = name->d.ia5->data) &&
+		     (name->type = GEN_DNS) && (s = (char *) ASN1_STRING_get0_data (name->d.ia5)) &&
 		     ssl_compare_hostnames (host,s)) ret = NIL;
 	  if(ext) GENERAL_NAMES_free(ext);
         }
