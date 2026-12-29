@@ -1,0 +1,79 @@
+#include <stdio.h>
+#include <string.h>
+#include "c-client.h"
+
+static int failure_count = 0;
+
+static void check (int is_ok,const char *what)
+{
+  printf ("%s: %s\n",is_ok ? "ok" : "FAILED",what);
+  if (!is_ok) failure_count++;
+}
+
+int main (int argc,char *argv[])
+{
+  MAILSTREAM *stream;
+  ENVELOPE *envelope;
+  SIZEDTEXT subject,decoded_subject;
+  char *body;
+  unsigned long body_length = 0;
+
+  if (argc != 2) {
+    fprintf (stderr,"Usage: %s MAILBOX_FILE\n",argv[0]);
+    return 2;
+  }
+
+#include "linkage.c"
+
+  check (mail_lookup_auth_name ("PLAIN",NIL) != 0,"PLAIN login is available");
+  check (mail_lookup_auth_name ("XOAUTH2",NIL) != 0,"XOAUTH2 login is available");
+  check (mail_lookup_auth_name ("OAUTHBEARER",NIL) != 0,
+	 "OAUTHBEARER login is available");
+
+  stream = mail_open (NIL,argv[1],OP_READONLY);
+  check (stream != NIL,"the mailbox opens");
+  if (!stream) return 1;
+  check (!strcmp (stream->dtb->name,"unix"),"the mailbox is read as a Unix one");
+  check (stream->nmsgs == 2,"it has two messages");
+
+  envelope = mail_fetchenvelope (stream,1);
+  check (envelope && envelope->subject &&
+	 !strcmp (envelope->subject,"First message"),"the first subject is right");
+  body = mail_fetchbody_full (stream,1,"1",&body_length,FT_PEEK);
+  check (body && !strncmp (body,"Hello Bob.",10),"the first body is right");
+
+  envelope = mail_fetchenvelope (stream,2);
+  if (envelope && envelope->subject) {
+    subject.data = (unsigned char *) envelope->subject;
+    subject.size = strlen (envelope->subject);
+    decoded_subject.data = NIL;
+    utf8_mime2text (&subject,&decoded_subject,NIL);
+    check (decoded_subject.size == 6 &&
+	   !memcmp (decoded_subject.data,"Se\xc3\xb1" "al",6),
+	   "the encoded second subject is decoded");
+    if (decoded_subject.data != subject.data)
+      fs_give ((void **) &decoded_subject.data);
+  }
+  else check (0,"the second message has a subject");
+
+  mail_close (stream);
+  return failure_count ? 1 : 0;
+}
+
+void mm_searched (MAILSTREAM *stream,unsigned long number) {}
+void mm_exists (MAILSTREAM *stream,unsigned long number) {}
+void mm_expunged (MAILSTREAM *stream,unsigned long number) {}
+void mm_flags (MAILSTREAM *stream,unsigned long number) {}
+void mm_notify (MAILSTREAM *stream,char *string,long errflg) {}
+void mm_list (MAILSTREAM *stream,int delimiter,char *name,long attributes) {}
+void mm_lsub (MAILSTREAM *stream,int delimiter,char *name,long attributes) {}
+void mm_status (MAILSTREAM *stream,char *mailbox,MAILSTATUS *status) {}
+void mm_log (char *string,long errflg) { fprintf (stderr,"%s\n",string); }
+void mm_dlog (char *string) {}
+void mm_login (NETMBX *mb,char *user,char **password,long trial) { *user = '\0'; }
+void mm_login_method (NETMBX *mb,char *user,void *login,long trial,
+		      char *method) { *user = '\0'; }
+void mm_critical (MAILSTREAM *stream) {}
+void mm_nocritical (MAILSTREAM *stream) {}
+long mm_diskerror (MAILSTREAM *stream,long errcode,long serious) { return NIL; }
+void mm_fatal (char *string) { fprintf (stderr,"%s\n",string); }
