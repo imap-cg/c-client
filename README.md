@@ -43,6 +43,9 @@ cc program.c $(pkg-config --cflags --libs c-client)
 
 A program includes `c-client.h` and has to define the `mm_` functions that the
 library calls, for example to ask for a password.
+`mm_login_method` is optional, and only needed for OAuth logins. If your
+functions are in a static library, keep it in the same source file as `mm_login`.
+The linker can leave it out otherwise.
 [tests/read_local_mailbox.c](tests/read_local_mailbox.c) is a small working
 example. [docs/internal.txt](docs/internal.txt) describes the programming interface.
 

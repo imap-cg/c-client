@@ -2,6 +2,12 @@
 #include <string.h>
 #include "c-client.h"
 
+#ifdef WITHOUT_MM_LOGIN_METHOD
+#define HAS_OAUTH 0
+#else
+#define HAS_OAUTH 1
+#endif
+
 static int failure_count = 0;
 
 static void check (int is_ok,const char *what)
@@ -13,6 +19,7 @@ static void check (int is_ok,const char *what)
 int main (int argc,char *argv[])
 {
   MAILSTREAM *stream;
+  NETMBX network_mailbox;
   ENVELOPE *envelope;
   SIZEDTEXT subject,decoded_subject;
   char *body;
@@ -26,9 +33,21 @@ int main (int argc,char *argv[])
 #include "linkage.c"
 
   check (mail_lookup_auth_name ("PLAIN",NIL) != 0,"PLAIN login is available");
-  check (mail_lookup_auth_name ("XOAUTH2",NIL) != 0,"XOAUTH2 login is available");
-  check (mail_lookup_auth_name ("OAUTHBEARER",NIL) != 0,
-	 "OAUTHBEARER login is available");
+  check ((mail_lookup_auth_name ("XOAUTH2",NIL) != 0) == HAS_OAUTH,
+	 "XOAUTH2 login needs mm_login_method");
+  check ((mail_lookup_auth_name ("OAUTHBEARER",NIL) != 0) == HAS_OAUTH,
+	 "OAUTHBEARER login needs mm_login_method");
+  check ((mail_valid_net_parse ("{localhost/auth=XOAUTH2}INBOX",
+				&network_mailbox) != NIL) == HAS_OAUTH,
+	 "/auth=XOAUTH2 needs mm_login_method");
+  check ((mail_valid_net_parse ("{localhost/auth=OAUTHBEARER}INBOX",
+				&network_mailbox) != NIL) == HAS_OAUTH,
+	 "/auth=OAUTHBEARER needs mm_login_method");
+  check ((mail_valid_net_parse ("{graph.microsoft.com/graph}INBOX",
+				&network_mailbox) != NIL) == HAS_OAUTH,
+	 "/graph needs mm_login_method");
+  check (mail_valid_net_parse ("{localhost/auth=PLAIN}INBOX",
+			       &network_mailbox) != NIL,"/auth=PLAIN is accepted");
 
   stream = mail_open (NIL,argv[1],OP_READONLY);
   check (stream != NIL,"the mailbox opens");
@@ -71,8 +90,10 @@ void mm_status (MAILSTREAM *stream,char *mailbox,MAILSTATUS *status) {}
 void mm_log (char *string,long errflg) { fprintf (stderr,"%s\n",string); }
 void mm_dlog (char *string) {}
 void mm_login (NETMBX *mb,char *user,char **password,long trial) { *user = '\0'; }
+#ifndef WITHOUT_MM_LOGIN_METHOD
 void mm_login_method (NETMBX *mb,char *user,void *login,long trial,
 		      char *method) { *user = '\0'; }
+#endif
 void mm_critical (MAILSTREAM *stream) {}
 void mm_nocritical (MAILSTREAM *stream) {}
 long mm_diskerror (MAILSTREAM *stream,long errcode,long serious) { return NIL; }

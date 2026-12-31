@@ -17,6 +17,12 @@
 #define OA2_CODE_FAIL		-1
 #define OA2_CODE_SUCCESS	0
 
+#if defined(__GNUC__) && defined(__ELF__)
+#pragma weak mm_login_method
+#endif
+
+long auth_oauth2_valid (void);
+
 void mm_login_oauth2_c_client_method (NETMBX *, char *, char *, OAUTH2_S *, unsigned long, int *);
 void oauth2deviceinfo_get_accesscode(void *, void *);
 

@@ -11,6 +11,8 @@
  * ========================================================================
  */
 
+#include "oauth2_aux.h"
+
 long auth_oauth2_client (authchallenge_t challenger,authrespond_t responder, char *base,
 			char *service,NETMBX *mb,void *stream, unsigned long port,
 			unsigned long *trial,char *user);
@@ -18,7 +20,7 @@ long auth_oauth2_client (authchallenge_t challenger,authrespond_t responder, cha
 AUTHENTICATOR auth_oa2 = {
   AU_HIDE | AU_SINGLE,		/* hidden */
   OA2NAME,			/* authenticator name */
-  NIL,				/* always valid */
+  auth_oauth2_valid,		/* check if valid */
   auth_oauth2_client,		/* client method */
   NIL,				/* server method */
   NIL				/* next authenticator */
