@@ -25,7 +25,7 @@
 
 #include <limits.h>
 #include <poll.h>
-#include <time.h>
+#include <sys/time.h>
 #include "ip_unix.c"
 
 #undef write			/* don't use redefined write() */
@@ -306,6 +306,26 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
   return sock;			/* return the socket */
 }
 
+/* Milliseconds until a time limit
+ * Accepts: start of the wait
+ *	    limit in seconds
+ * Returns: milliseconds left, at most INT_MAX, or 0 if the limit is over
+ */
+
+static int tcp_remaining_milliseconds (struct timeval *start,long seconds)
+{
+  struct timeval now;
+  long remaining_seconds,milliseconds;
+  gettimeofday (&now,NIL);
+  remaining_seconds = seconds - (now.tv_sec - start->tv_sec);
+  if (remaining_seconds < 0) return 0;
+  if (remaining_seconds >= INT_MAX / 1000) return INT_MAX;
+  milliseconds = remaining_seconds * 1000 -
+    (now.tv_usec - start->tv_usec) / 1000;
+  return (milliseconds > 0) ? (int) milliseconds : 0;
+}
+
+
 /* Wait for a socket
  * Accepts: socket
  *	    poll() events to wait for
@@ -316,23 +336,16 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
 static int tcp_socket_wait (int sock,short events,long seconds)
 {
   struct pollfd pfd;
-  struct timespec start,now;
-  long long limit = (seconds < LLONG_MAX / 1000) ? seconds * 1000LL : LLONG_MAX;
-  long long remaining = limit;
-  int ret;
+  struct timeval start;
+  int timeout,ret;
   pfd.fd = sock;
   pfd.events = events;
-  clock_gettime (CLOCK_MONOTONIC,&start);
+  gettimeofday (&start,NIL);
   do {
-    ret = poll (&pfd,1,!seconds ? -1 : (remaining < 0) ? 0 :
-		(remaining < INT_MAX) ? (int) remaining : INT_MAX);
-    if (ret > 0) return pfd.revents;
-    if ((ret < 0) && (errno != EINTR)) return ret;
-    clock_gettime (CLOCK_MONOTONIC,&now);
-    remaining = limit - (now.tv_sec - start.tv_sec) * 1000LL -
-      (now.tv_nsec - start.tv_nsec) / 1000000;
-  } while (!seconds || (remaining > 0));
-  return 0;
+    timeout = seconds ? tcp_remaining_milliseconds (&start,seconds) : -1;
+    ret = poll (&pfd,1,timeout);
+  } while (((ret < 0) && (errno == EINTR)) || (!ret && (timeout == INT_MAX)));
+  return (ret > 0) ? pfd.revents : ret;
 }
   
 /* TCP/IP authenticated open
