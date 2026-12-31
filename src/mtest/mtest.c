@@ -724,7 +724,11 @@ void mm_login (NETMBX *mb,char *user,char *pwd,long trial)
   }
   if (curusr) fs_give ((void **) &curusr);
   curusr = cpystr (user);
-  if (strlen (s = getpass (s)) < MAILTMPLEN) strcpy (pwd,s);
+  if ((s = getpass (s)) && (strlen (s) < MAILTMPLEN)) strcpy (pwd,s);
+}
+
+void mm_login_method (NETMBX *mb,char *user,void *login,long trial,char *method)
+{
 }
 
 
