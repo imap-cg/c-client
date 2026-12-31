@@ -21,6 +21,8 @@ int main (int argc,char *argv[])
   MAILSTREAM *stream;
   NETMBX network_mailbox;
   ENVELOPE *envelope;
+  BODY *font_body;
+  char font_type[] = "font/woff";
   SIZEDTEXT subject,decoded_subject;
   char *body;
   unsigned long body_length = 0;
@@ -48,6 +50,14 @@ int main (int argc,char *argv[])
 	 "/graph needs mm_login_method");
   check (mail_valid_net_parse ("{localhost/auth=PLAIN}INBOX",
 			       &network_mailbox) != NIL,"/auth=PLAIN is accepted");
+
+  check (TYPEOTHER == 8 && !strcmp (body_types[8],"X-UNKNOWN"),
+	 "TYPEOTHER is 8, as in the 2007 version");
+  font_body = mail_newbody ();
+  rfc822_parse_content_header (font_body,"TYPE",font_type);
+  check (font_body->type == 9 && !strcmp (body_types[9],"FONT"),
+	 "a type that is not in the table gets the next number, 9");
+  mail_free_body (&font_body);
 
   stream = mail_open (NIL,argv[1],OP_READONLY);
   check (stream != NIL,"the mailbox opens");
