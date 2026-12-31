@@ -474,7 +474,11 @@ static char *ssl_start_work (SSLSTREAM *stream,char *host,unsigned long flags)
       (err = ssl_validate_cert (cert, host))) {
 				/* application callback */
     X509_NAME_oneline (X509_get_subject_name(cert), buf, sizeof(buf));
-    if (scq) return (*scq) (err,host,cert ? buf : "???") ? NIL : "";
+    if (scq) {
+      long is_accepted = (*scq) (err,host,cert ? buf : "???");
+      X509_free (cert);
+      return is_accepted ? NIL : "";
+    }
 				/* error message to return via mm_log() */
     sprintf (tmp,"*%.128s: %.255s",err,cert ? buf : "???");
     X509_free(cert);
@@ -521,20 +525,30 @@ static int ssl_open_verify (int ok,X509_STORE_CTX *ctx)
 
 static char *ssl_validate_cert (X509 *cert,char *host)
 {
-  char address[MAILTMPLEN];
+  char literal[MAILTMPLEN];
+  void *address;
+  size_t address_length;
+  int family;
   size_t length = strlen (host);
+  int is_literal = (host[0] == '[') && (host[length - 1] == ']') &&
+    (length < MAILTMPLEN);
+  int is_match = NIL;
 				/* make sure have a certificate */
   if (!cert) return "No certificate from server";
-  if ((host[0] == '[') && (host[length - 1] == ']') &&
-      (length < MAILTMPLEN)) {
-    strcpy (address,host + 1);
-    address[length - 2] = '\0';
-    host = address;
+  if (is_literal) {
+    strcpy (literal,host + 1);
+    literal[length - 2] = '\0';
   }
-  if ((X509_check_ip_asc (cert,host,0) == 1) ||
-      (X509_check_host (cert,host,0,X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS,
-			NIL) == 1)) return NIL;
-  return "Server name does not match certificate";
+  if ((address = ip_stringtoaddr (is_literal ? literal : host,&address_length,
+				  &family)) != NIL) {
+    is_match = X509_check_ip (cert,address,address_length,0) == 1;
+    fs_give (&address);
+  }
+				/* OpenSSL takes a leading dot as any subdomain */
+  if (!is_match && !is_literal && (host[0] != '.'))
+    is_match = X509_check_host (cert,host,0,
+				X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS,NIL) == 1;
+  return is_match ? NIL : "Server name does not match certificate";
 }
 
 /* SSL receive line
