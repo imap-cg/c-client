@@ -20,7 +20,7 @@ long auth_oauthbearer_client (authchallenge_t challenger,authrespond_t responder
 AUTHENTICATOR auth_bea = {
   AU_SECURE | AU_HIDE | AU_SINGLE,		/* hidden, single trip */
   BEARERNAME,			/* authenticator name */
-  NIL,				/* always valid */
+  auth_oauth2_valid,		/* check if valid */
   auth_oauthbearer_client,	/* client method */
   NIL,				/* server method */
   NIL				/* next authenticator */

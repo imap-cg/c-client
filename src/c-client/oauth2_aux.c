@@ -44,6 +44,11 @@ char *xoauth2_server(char *, char *);
 	fs_give((void **) &(X)->param[i].value);		\
 } while(0)
 
+long auth_oauth2_valid (void)
+{
+  return mm_login_method ? LONGT : NIL;
+}
+
 void oauth2_free_extra_values(OAUTH2_S *oauth2)
 {
   if(oauth2->param[OA2_Id].value) fs_give((void **) &oauth2->param[OA2_Id].value);
@@ -603,6 +608,8 @@ void renew_accesstoken(MAILSTREAM *stream)
     char user[MAILTMPLEN];
     int tryanother;
     unsigned long trial = 0;
+
+    if(!auth_oauth2_valid()) return;
 
     mm_log("renew_accesstoken().", (long) NIL);
 
