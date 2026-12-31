@@ -752,7 +752,7 @@ void mm_dlog (char *string)
  *	    trial count
  */
 
-void mm_login (NETMBX *mb,char *username,char **password,long trial)
+void mm_login (NETMBX *mb,char *username,char *password,long trial)
 {
   fatal ("mm_login() call");
 }

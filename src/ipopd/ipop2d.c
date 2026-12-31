@@ -646,12 +646,12 @@ void mm_dlog (char *string)
  *	    trial count
  */
 
-void mm_login (NETMBX *mb,char *username,char **password,long trial)
+void mm_login (NETMBX *mb,char *username,char *password,long trial)
 {
 				/* set user name */
   strncpy (username,*mb->user ? mb->user : user,NETMAXUSER-1);
-  *password = cpystr(pass);	/* and password */
-  username[NETMAXUSER] = (*password)[255] = '\0';
+  strncpy (password,pass,255);	/* and password */
+  username[NETMAXUSER] = password[255] = '\0';
 }
 
 void mm_login_method (NETMBX *mb,char *username,void *password,long trial, char *method)
