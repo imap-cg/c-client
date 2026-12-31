@@ -23,6 +23,8 @@
  *
  */
 
+#include <limits.h>
+#include <poll.h>
 #include "ip_unix.c"
 
 #undef write			/* don't use redefined write() */
@@ -57,6 +59,7 @@ extern long maxposint;		/* get this from write.c */
 
 int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
 		     char *tmp,int *ctr,char *hst);
+static int tcp_socket_wait (int sock,short events,time_t deadline,time_t now);
 static char *tcp_getline_work (TCPSTREAM *stream,unsigned long *size,
 			       long *contd);
 long tcp_abort (TCPSTREAM *stream);
@@ -247,9 +250,7 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
   int i,ti,sock,flgs;
   size_t len;
   time_t now;
-  fd_set rfds,wfds,efds;
   char buf[NI_MAXHOST];
-  struct timeval tmo;
   struct sockaddr *sadr = ip_sockaddr (family,adr,adrlen,port,&len);
   blocknotify_t bn = (blocknotify_t) mail_parameters (NIL,GET_BLOCKNOTIFY,NIL);
 				/* fetid Solaris */
@@ -261,15 +262,6 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
     sprintf (tmp,"Unable to create TCP socket: %s",strerror (errno));
     (*bn) (BLOCK_NONSENSITIVE,data);
   }
-  else if (sock >= FD_SETSIZE) {/* unselectable sockets are useless */
-    sprintf (tmp,"Unable to create selectable TCP socket (%d >= %d)",
-	     sock,FD_SETSIZE);
-    (*bn) (BLOCK_NONSENSITIVE,data);
-    close (sock);
-    sock = -1;
-    errno = EMFILE;
-  }
-
   else {			/* get current socket flags */
     flgs = fcntl (sock,F_GETFL,0);
 				/* set non-blocking if want open timeout */
@@ -293,16 +285,8 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
     if ((sock >= 0) && ctr) {	/* want open timeout? */
       now = time (0);		/* open timeout */
       ti = ttmo_open ? now + ttmo_open : 0;
-      tmo.tv_usec = 0;
-      FD_ZERO (&rfds);		/* initialize selection vector */
-      FD_ZERO (&wfds);
-      FD_ZERO (&efds);		/* handle errors too */
-      FD_SET (sock,&rfds);	/* block for readable, writeable, or error */
-      FD_SET (sock,&wfds);
-      FD_SET (sock,&efds);
       do {			/* block under timeout */
-	tmo.tv_sec = ti ? ti - now : 0;
-	i = select (sock+1,&rfds,&wfds,&efds,ti ? &tmo : NIL);
+	i = tcp_socket_wait (sock,POLLIN | POLLOUT,ti,now);
 	now = time (0);		/* fake timeout if interrupt & time expired */
 	if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
       } while ((i < 0) && (errno == EINTR));
@@ -311,7 +295,7 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
 	fcntl (sock,F_SETFL,flgs);
 	/* This used to be a zero-byte read(), but that crashes Solaris */
 				/* get socket status */
-	if(FD_ISSET(sock,&rfds))
+	if (i & (POLLIN | POLLERR | POLLHUP))
 	   while (((i = *ctr = read (sock,tmp,1)) < 0) && (errno == EINTR));
       }	
       if (i <= 0) {		/* timeout or error? */
@@ -326,6 +310,26 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
   }
   fs_give ((void **) &sadr);
   return sock;			/* return the socket */
+}
+
+/* Wait for a socket
+ * Accepts: socket
+ *	    poll() events to wait for
+ *	    time to give up, or 0 to wait without limit
+ *	    current time
+ * Returns: poll() events seen, 0 if timeout, -1 if error
+ */
+
+static int tcp_socket_wait (int sock,short events,time_t deadline,time_t now)
+{
+  struct pollfd pfd;
+  int ret,timeout = -1;
+  if (deadline) timeout = (deadline > now) ?
+    (int) min (deadline - now,INT_MAX / 1000) * 1000 : 0;
+  pfd.fd = sock;
+  pfd.events = events;
+  ret = poll (&pfd,1,timeout);
+  return (ret > 0) ? pfd.revents : ret;
 }
   
 /* TCP/IP authenticated open
@@ -559,8 +563,6 @@ long tcp_getbuffer (TCPSTREAM *stream,unsigned long size,char *s)
   }
   if (size) {
     int i;
-    fd_set fds,efds;
-    struct timeval tmo;
     time_t t = time (0);
     blocknotify_t bn=(blocknotify_t) mail_parameters (NIL,GET_BLOCKNOTIFY,NIL);
     (*bn) (BLOCK_TCPREAD,NIL);
@@ -569,16 +571,9 @@ long tcp_getbuffer (TCPSTREAM *stream,unsigned long size,char *s)
       time_t now = tl;
       time_t ti = ttmo_read ? now + ttmo_read : 0;
       if (tcpdebug) mm_log ("Reading TCP buffer",TCPDEBUG);
-      tmo.tv_usec = 0;
-      FD_ZERO (&fds);		/* initialize selection vector */
-      FD_ZERO (&efds);		/* handle errors too */
-				/* set bit in selection vectors */
-      FD_SET (stream->tcpsi,&fds);
-      FD_SET (stream->tcpsi,&efds);
       errno = NIL;		/* initially no error */
       do {			/* block under timeout */
-	tmo.tv_sec = ti ? ti - now : 0;
-	i = select (stream->tcpsi+1,&fds,NIL,&efds,ti ? &tmo : NIL);
+	i = tcp_socket_wait (stream->tcpsi,POLLIN,ti,now);
 	now = time (0);		/* fake timeout if interrupt & time expired */
 	if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
       } while ((i < 0) && (errno == EINTR));
@@ -619,8 +614,6 @@ long tcp_getbuffer (TCPSTREAM *stream,unsigned long size,char *s)
 long tcp_getdata (TCPSTREAM *stream)
 {
   int i;
-  fd_set fds,efds;
-  struct timeval tmo;
   time_t t = time (0);
   blocknotify_t bn = (blocknotify_t) mail_parameters (NIL,GET_BLOCKNOTIFY,NIL);
   if (stream->tcpsi < 0) return NIL;
@@ -630,15 +623,9 @@ long tcp_getdata (TCPSTREAM *stream)
     time_t now = tl;
     time_t ti = ttmo_read ? now + ttmo_read : 0;
     if (tcpdebug) mm_log ("Reading TCP data",TCPDEBUG);
-    tmo.tv_usec = 0;
-    FD_ZERO (&fds);		/* initialize selection vector */
-    FD_ZERO (&efds);		/* handle errors too */
-    FD_SET (stream->tcpsi,&fds);/* set bit in selection vectors */
-    FD_SET (stream->tcpsi,&efds);
     errno = NIL;		/* initially no error */
     do {			/* block under timeout */
-      tmo.tv_sec = ti ? ti - now : 0;
-      i = select (stream->tcpsi+1,&fds,NIL,&efds,ti ? &tmo : NIL);
+      i = tcp_socket_wait (stream->tcpsi,POLLIN,ti,now);
       now = time (0);		/* fake timeout if interrupt & time expired */
       if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
     } while ((i < 0) && (errno == EINTR));
@@ -691,8 +678,6 @@ long tcp_soutr (TCPSTREAM *stream,char *string)
 long tcp_sout (TCPSTREAM *stream,char *string,unsigned long size)
 {
   int i;
-  fd_set fds,efds;
-  struct timeval tmo;
   time_t t = time (0);
   blocknotify_t bn = (blocknotify_t) mail_parameters (NIL,GET_BLOCKNOTIFY,NIL);
   if (stream->tcpso < 0) return NIL;
@@ -702,15 +687,9 @@ long tcp_sout (TCPSTREAM *stream,char *string,unsigned long size)
     time_t now = tl;
     time_t ti = ttmo_write ? now + ttmo_write : 0;
     if (tcpdebug) mm_log ("Writing to TCP",TCPDEBUG);
-    tmo.tv_usec = 0;
-    FD_ZERO (&fds);		/* initialize selection vector */
-    FD_ZERO (&efds);		/* handle errors too */
-    FD_SET (stream->tcpso,&fds);/* set bit in selection vector */
-    FD_SET(stream->tcpso,&efds);/* set bit in error selection vector */
     errno = NIL;		/* block and write */
     do {			/* block under timeout */
-      tmo.tv_sec = ti ? ti - now : 0;
-      i = select (stream->tcpso+1,NIL,&fds,&efds,ti ? &tmo : NIL);
+      i = tcp_socket_wait (stream->tcpso,POLLOUT,ti,now);
       now = time (0);		/* fake timeout if interrupt & time expired */
       if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
     } while ((i < 0) && (errno == EINTR));
