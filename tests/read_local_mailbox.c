@@ -19,6 +19,7 @@ static void check (int is_ok,const char *what)
 int main (int argc,char *argv[])
 {
   MAILSTREAM *stream;
+  NETMBX network_mailbox;
   ENVELOPE *envelope;
   SIZEDTEXT subject,decoded_subject;
   char *body;
@@ -36,6 +37,17 @@ int main (int argc,char *argv[])
 	 "XOAUTH2 login needs mm_login_method");
   check ((mail_lookup_auth_name ("OAUTHBEARER",NIL) != 0) == HAS_OAUTH,
 	 "OAUTHBEARER login needs mm_login_method");
+  check ((mail_valid_net_parse ("{localhost/auth=XOAUTH2}INBOX",
+				&network_mailbox) != NIL) == HAS_OAUTH,
+	 "/auth=XOAUTH2 needs mm_login_method");
+  check ((mail_valid_net_parse ("{localhost/auth=OAUTHBEARER}INBOX",
+				&network_mailbox) != NIL) == HAS_OAUTH,
+	 "/auth=OAUTHBEARER needs mm_login_method");
+  check ((mail_valid_net_parse ("{graph.microsoft.com/graph}INBOX",
+				&network_mailbox) != NIL) == HAS_OAUTH,
+	 "/graph needs mm_login_method");
+  check (mail_valid_net_parse ("{localhost/auth=PLAIN}INBOX",
+			       &network_mailbox) != NIL,"/auth=PLAIN is accepted");
 
   stream = mail_open (NIL,argv[1],OP_READONLY);
   check (stream != NIL,"the mailbox opens");

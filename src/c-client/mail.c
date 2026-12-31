@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <time.h>
 #include "c-client.h"
+#include "oauth2_aux.h"
 
 char *Panda_copyright = "Copyright 2008-2010 Mark Crispin\n";
 
@@ -922,6 +923,10 @@ long mail_valid_net_parse_work (char *name,NETMBX *mb,char *service)
       return NIL;
     } while (c);		/* see if anything more to parse */
   }
+  if (!auth_oauth2_valid () && (!compare_cstring (mb->service,"graph") ||
+				!compare_cstring (mb->auth,OA2NAME) ||
+				!compare_cstring (mb->auth,BEARERNAME)))
+    return NIL;
 				/* graph is special */
   if(!compare_cstring(mb->service, "graph")){
      mb->sslflag = mb->notlsflag = T;
