@@ -727,9 +727,11 @@ void mm_login (NETMBX *mb,char *user,char *pwd,long trial)
   if ((s = getpass (s)) && (strlen (s) < MAILTMPLEN)) strcpy (pwd,s);
 }
 
+#if !(defined(__GNUC__) && defined(__ELF__))
 void mm_login_method (NETMBX *mb,char *user,void *login,long trial,char *method)
 {
 }
+#endif
 
 
 void mm_critical (MAILSTREAM *stream)
