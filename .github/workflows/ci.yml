@@ -1,0 +1,55 @@
+name: Build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  linux:
+    name: ${{ matrix.image }} ${{ matrix.cmake_options }}
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:12
+          - image: debian:13
+          - image: alpine:edge
+          - image: fedora:45
+          - image: debian:13
+            cmake_options: -DBUILD_SHARED_LIBS=OFF
+            pkg_config_options: --static
+          - image: debian:13
+            cmake_options: -DUSE_KERBEROS=OFF
+          - image: debian:13
+            cmake_options: -DUSE_KERBEROS=OFF -DUSE_OPENSSL=OFF
+    steps:
+      - name: Install dependencies (Debian)
+        if: startsWith(matrix.image, 'debian')
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git \
+            cmake make gcc libc6-dev pkg-config libssl-dev libkrb5-dev zlib1g-dev libzstd-dev
+      - name: Install dependencies (Alpine)
+        if: startsWith(matrix.image, 'alpine')
+        run: apk add --no-cache git cmake make gcc musl-dev linux-headers pkgconf openssl-dev krb5-dev
+      - name: Install dependencies (Fedora)
+        if: startsWith(matrix.image, 'fedora')
+        run: dnf install -y git cmake make gcc pkgconf-pkg-config openssl-devel krb5-devel
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Configure
+        run: cmake -B build -DCMAKE_INSTALL_PREFIX=/usr ${{ matrix.cmake_options }}
+      - name: Build
+        run: cmake --build build --parallel 4
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Install
+        run: cmake --install build
+      - name: Build and run a program with the installed library
+        run: |
+          cc tests/read_local_mailbox.c -o read_local_mailbox \
+            $(pkg-config ${{ matrix.pkg_config_options }} --cflags --libs c-client)
+          ./read_local_mailbox "$PWD/tests/two_messages.mbox"
