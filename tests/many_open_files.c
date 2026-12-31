@@ -157,7 +157,7 @@ static void check_connection (const char *connection,const char *flags,
     line = net_getline (stream);
     elapsed = monotonic_seconds () - start;
     send_alarm_every (0);
-    check (!line && elapsed > 0.99 && elapsed < 10,connection,
+    check (!line && elapsed > 0.99 && elapsed < 1.9,connection,
 	   "a silent server times out after 1 second, despite signals");
     net_close (stream);
   }
