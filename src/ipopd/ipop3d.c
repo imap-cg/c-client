@@ -1013,16 +1013,15 @@ void mm_dlog (char *string)
  *	    trial count
  */
 
-void mm_login (NETMBX *mb,char *username,char **password,long trial)
+void mm_login (NETMBX *mb,char *username,char *password,long trial)
 {
 				/* set user name */
   strncpy (username,*mb->user ? mb->user : user,NETMAXUSER-1);
   if (pass) {
-    *password = cpystr(pass);/* and password */
-    (*password)[255] = '\0';
+    strncpy (password,pass,255);/* and password */
     fs_give ((void **) &pass);
   }
-  username[NETMAXUSER] = '\0';
+  username[NETMAXUSER] = password[255] = '\0';
 }
 
 void mm_login_method (NETMBX *mb,char *username,void *password,long trial, char *method)

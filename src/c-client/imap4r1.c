@@ -1294,7 +1294,6 @@ long imap_login (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
   IMAPARG *args[3];
   IMAPARG ausr,apwd;
   long ret = NIL;
-  char *app_pwd = NIL;
   if (stream->secure)		/* never do LOGIN if want security */
     mm_log ("Can't do secure authentication with this server",ERROR);
 				/* never do LOGIN if server disabled it */
@@ -1308,13 +1307,8 @@ long imap_login (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
     apwd.text = (void *) pwd;
     args[0] = &ausr; args[1] = &apwd; args[2] = NIL;
     do {
-      if(app_pwd) fs_give((void **) &app_pwd);
       pwd[0] = '\0';
-      mm_login (mb,usr, &app_pwd,trial++);
-      if(app_pwd){
-	strncpy(pwd, app_pwd, MAILTMPLEN);
-	pwd[MAILTMPLEN-1] = '\0';
-      }
+      mm_login (mb,usr,pwd,trial++);
       if (pwd[0]) {		/* send login command if have password */
 	LOCAL->sensitive = T;	/* hide this command */
 				/* send "LOGIN usr pwd" */
@@ -1333,7 +1327,6 @@ long imap_login (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
     } while (!ret && pwd[0] && (trial < imap_maxlogintrials) &&
 	     LOCAL->netstream && !LOCAL->byeseen && !LOCAL->referral);
   }
-  if(app_pwd) fs_give((void **) &app_pwd);
   memset((void *) pwd, 0, MAILTMPLEN);
   return ret;
 }

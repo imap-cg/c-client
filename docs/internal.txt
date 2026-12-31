@@ -2737,7 +2737,9 @@ void mm_login (NETMBX *mb,char *user,char *pwd,long trial);
 
       This function is called to get a user name and password for the
 given network mailbox.  It stores the user name and password in the
-strings pointed to by the appropriate arguments.  The trial argument
+strings pointed to by the appropriate arguments.  The password string
+has room for MAILTMPLEN characters, including the final null, and an
+empty password cancels the login.  The trial argument
 is the number of attempts to perform the login and is initially zero
 (e.g. for a default username and password login functionality).  It is
 incremented for each subsequent trial until the maximum number of

@@ -56,7 +56,7 @@ long auth_plain_client (authchallenge_t challenger,authrespond_t responder,char 
 			char *service,NETMBX *mb,void *stream, unsigned long port,
 			unsigned long *trial,char *user)
 {
-  char *u, *pwd = NIL;
+  char *u,*pwd = (char *) fs_get (MAILTMPLEN);
   void *challenge = NIL;
   unsigned long clen;
   long ret = NIL;
@@ -73,8 +73,9 @@ long auth_plain_client (authchallenge_t challenger,authrespond_t responder,char 
       ret = LONGT;              /* will get a BAD response back */
     }
 #endif
-    mm_login (mb,user, &pwd,*trial);
-    if (!pwd) {		/* empty challenge or user requested abort */
+    pwd[0] = '\0';
+    mm_login (mb,user,pwd,*trial);
+    if (!pwd[0]) {		/* empty challenge or user requested abort */
       if (!base) (*responder) (stream,base,NIL,0);
       *trial = 0;		/* cancel subsequent attempts */
       ret = LONGT;		/* will get a BAD response back */
@@ -102,10 +103,10 @@ long auth_plain_client (authchallenge_t challenger,authrespond_t responder,char 
       }
       memset (response,0,rlen);	/* erase credentials */
       fs_give ((void **) &response);
-      fs_give ((void **) &pwd);
     }
   }
-  if(pwd) fs_give ((void **) &pwd);
+  memset (pwd,0,MAILTMPLEN);	/* erase password */
+  fs_give ((void **) &pwd);
   if (!ret) *trial = 65535;	/* don't retry if bad protocol */
   return ret;
 }
