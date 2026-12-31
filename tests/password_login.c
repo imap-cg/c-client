@@ -44,7 +44,7 @@ int main (void)
   struct sockaddr_in address = { .sin_family = AF_INET };
   socklen_t address_length = sizeof (address);
   char mailbox[MAILTMPLEN];
-  int is_accepted,is_cancelled;
+  int is_accepted,is_rejected,is_cancelled;
   int listener = socket (AF_INET,SOCK_STREAM,0);
   pid_t server;
 
@@ -67,12 +67,14 @@ int main (void)
   sprintf (mailbox,"{127.0.0.1:%d/pop3/notls/user=alice}INBOX",
 	   ntohs (address.sin_port));
   is_accepted = can_open (mailbox,"secret");
+  is_rejected = !can_open (mailbox,"wrong");
   is_cancelled = !can_open (mailbox,"");
   kill (server,SIGKILL);
-  printf ("%s: the password reaches the server\n",is_accepted ? "ok" : "FAILED");
+  printf ("%s: the right password is accepted\n",is_accepted ? "ok" : "FAILED");
+  printf ("%s: a wrong password is rejected\n",is_rejected ? "ok" : "FAILED");
   printf ("%s: an empty password cancels the login\n",
 	  is_cancelled ? "ok" : "FAILED");
-  return is_accepted && is_cancelled ? 0 : 1;
+  return is_accepted && is_rejected && is_cancelled ? 0 : 1;
 }
 
 void mm_searched (MAILSTREAM *stream,unsigned long number) {}
