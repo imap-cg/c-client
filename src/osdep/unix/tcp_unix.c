@@ -25,6 +25,7 @@
 
 #include <limits.h>
 #include <poll.h>
+#include <time.h>
 #include "ip_unix.c"
 
 #undef write			/* don't use redefined write() */
@@ -59,7 +60,7 @@ extern long maxposint;		/* get this from write.c */
 
 int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
 		     char *tmp,int *ctr,char *hst);
-static int tcp_socket_wait (int sock,short events,time_t deadline,time_t now);
+static int tcp_socket_wait (int sock,short events,long seconds);
 static char *tcp_getline_work (TCPSTREAM *stream,unsigned long *size,
 			       long *contd);
 long tcp_abort (TCPSTREAM *stream);
@@ -247,9 +248,8 @@ TCPSTREAM *tcp_open (char *host,char *service,unsigned long port)
 int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
 		     char *tmp,int *ctr,char *hst)
 {
-  int i,ti,sock,flgs;
+  int i,sock,flgs;
   size_t len;
-  time_t now;
   char buf[NI_MAXHOST];
   struct sockaddr *sadr = ip_sockaddr (family,adr,adrlen,port,&len);
   blocknotify_t bn = (blocknotify_t) mail_parameters (NIL,GET_BLOCKNOTIFY,NIL);
@@ -283,13 +283,7 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
       sock = -1;
     }
     if ((sock >= 0) && ctr) {	/* want open timeout? */
-      now = time (0);		/* open timeout */
-      ti = ttmo_open ? now + ttmo_open : 0;
-      do {			/* block under timeout */
-	i = tcp_socket_wait (sock,POLLIN | POLLOUT,ti,now);
-	now = time (0);		/* fake timeout if interrupt & time expired */
-	if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
-      } while ((i < 0) && (errno == EINTR));
+      i = tcp_socket_wait (sock,POLLIN | POLLOUT,ttmo_open);
       if (i > 0) {		/* success, make sure really connected */
 				/* restore blocking status */
 	fcntl (sock,F_SETFL,flgs);
@@ -315,21 +309,30 @@ int tcp_socket_open (int family,void *adr,size_t adrlen,unsigned short port,
 /* Wait for a socket
  * Accepts: socket
  *	    poll() events to wait for
- *	    time to give up, or 0 to wait without limit
- *	    current time
+ *	    seconds to wait, or 0 to wait without limit
  * Returns: poll() events seen, 0 if timeout, -1 if error
  */
 
-static int tcp_socket_wait (int sock,short events,time_t deadline,time_t now)
+static int tcp_socket_wait (int sock,short events,long seconds)
 {
   struct pollfd pfd;
-  int ret,timeout = -1;
-  if (deadline) timeout = (deadline > now) ?
-    (int) min (deadline - now,INT_MAX / 1000) * 1000 : 0;
+  struct timespec start,now;
+  long long limit = (seconds < LLONG_MAX / 1000) ? seconds * 1000LL : LLONG_MAX;
+  long long remaining = limit;
+  int ret;
   pfd.fd = sock;
   pfd.events = events;
-  ret = poll (&pfd,1,timeout);
-  return (ret > 0) ? pfd.revents : ret;
+  clock_gettime (CLOCK_MONOTONIC,&start);
+  do {
+    ret = poll (&pfd,1,!seconds ? -1 : (remaining < 0) ? 0 :
+		(remaining < INT_MAX) ? (int) remaining : INT_MAX);
+    if (ret > 0) return pfd.revents;
+    if ((ret < 0) && (errno != EINTR)) return ret;
+    clock_gettime (CLOCK_MONOTONIC,&now);
+    remaining = limit - (now.tv_sec - start.tv_sec) * 1000LL -
+      (now.tv_nsec - start.tv_nsec) / 1000000;
+  } while (!seconds || (remaining > 0));
+  return 0;
 }
   
 /* TCP/IP authenticated open
@@ -567,16 +570,11 @@ long tcp_getbuffer (TCPSTREAM *stream,unsigned long size,char *s)
     blocknotify_t bn=(blocknotify_t) mail_parameters (NIL,GET_BLOCKNOTIFY,NIL);
     (*bn) (BLOCK_TCPREAD,NIL);
     while (size > 0) {		/* until request satisfied */
-      time_t tl = time (0);
-      time_t now = tl;
-      time_t ti = ttmo_read ? now + ttmo_read : 0;
+      time_t now,tl = time (0);
       if (tcpdebug) mm_log ("Reading TCP buffer",TCPDEBUG);
       errno = NIL;		/* initially no error */
-      do {			/* block under timeout */
-	i = tcp_socket_wait (stream->tcpsi,POLLIN,ti,now);
-	now = time (0);		/* fake timeout if interrupt & time expired */
-	if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
-      } while ((i < 0) && (errno == EINTR));
+      i = tcp_socket_wait (stream->tcpsi,POLLIN,ttmo_read);
+      now = time (0);
       if (i) {			/* non-timeout result from select? */
 	if (i > 0)		/* read what we can */
 	  while (((i = read (stream->tcpsi,s,(int) min (maxposint,size))) < 0)
@@ -619,16 +617,11 @@ long tcp_getdata (TCPSTREAM *stream)
   if (stream->tcpsi < 0) return NIL;
   (*bn) (BLOCK_TCPREAD,NIL);
   while (stream->ictr < 1) {	/* if nothing in the buffer */
-    time_t tl = time (0);	/* start of request */
-    time_t now = tl;
-    time_t ti = ttmo_read ? now + ttmo_read : 0;
+    time_t now,tl = time (0);	/* start of request */
     if (tcpdebug) mm_log ("Reading TCP data",TCPDEBUG);
     errno = NIL;		/* initially no error */
-    do {			/* block under timeout */
-      i = tcp_socket_wait (stream->tcpsi,POLLIN,ti,now);
-      now = time (0);		/* fake timeout if interrupt & time expired */
-      if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
-    } while ((i < 0) && (errno == EINTR));
+    i = tcp_socket_wait (stream->tcpsi,POLLIN,ttmo_read);
+    now = time (0);
     if (i) {			/* non-timeout result from select? */
 				/* read what we can */
       if (i > 0) while (((i = read (stream->tcpsi,stream->ibuf,BUFLEN)) < 0) &&
@@ -683,16 +676,11 @@ long tcp_sout (TCPSTREAM *stream,char *string,unsigned long size)
   if (stream->tcpso < 0) return NIL;
   (*bn) (BLOCK_TCPWRITE,NIL);
   while (size > 0) {		/* until request satisfied */
-    time_t tl = time (0);	/* start of request */
-    time_t now = tl;
-    time_t ti = ttmo_write ? now + ttmo_write : 0;
+    time_t now,tl = time (0);	/* start of request */
     if (tcpdebug) mm_log ("Writing to TCP",TCPDEBUG);
     errno = NIL;		/* block and write */
-    do {			/* block under timeout */
-      i = tcp_socket_wait (stream->tcpso,POLLOUT,ti,now);
-      now = time (0);		/* fake timeout if interrupt & time expired */
-      if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
-    } while ((i < 0) && (errno == EINTR));
+    i = tcp_socket_wait (stream->tcpso,POLLOUT,ttmo_write);
+    now = time (0);
     if (i) {			/* non-timeout result from select? */
 				/* write what we can */
       if (i > 0) while (((i = write (stream->tcpso,string,size)) < 0) &&

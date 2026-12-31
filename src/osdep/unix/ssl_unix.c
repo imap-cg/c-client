@@ -752,16 +752,12 @@ long ssl_getdata (SSLSTREAM *stream)
   while (stream->ictr < 1) {	/* if nothing in the buffer */
     time_t tl = time (0);	/* start of request */
     time_t now = tl;
-    int ti = ttmo_read ? now + ttmo_read : 0;
     if (SSL_pending (stream->con)) i = 1;
     else {
       if (tcpdebug) mm_log ("Reading SSL data",TCPDEBUG);
       errno = NIL;		/* block and read */
-      do {			/* block under timeout */
-	i = tcp_socket_wait (sock,POLLIN,ti,now);
-	now = time (0);		/* fake timeout if interrupt & time expired */
-	if ((i < 0) && (errno == EINTR) && ti && (ti <= now)) i = 0;
-      } while ((i < 0) && (errno == EINTR));
+      i = tcp_socket_wait (sock,POLLIN,ttmo_read);
+      now = time (0);
     }
     if (i) {			/* non-timeout result from select? */
       errno = 0;		/* just in case */

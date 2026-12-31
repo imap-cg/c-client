@@ -2,11 +2,13 @@
 #include <string.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <time.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/resource.h>
 #include <sys/select.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 #ifdef WITH_TLS
 #include <openssl/ssl.h>
@@ -98,6 +100,29 @@ static int open_files_past_select_limit (void)
   return 0;
 }
 
+static double monotonic_seconds (void)
+{
+  struct timespec now;
+  clock_gettime (CLOCK_MONOTONIC,&now);
+  return now.tv_sec + now.tv_nsec / 1e9;
+}
+
+static void handle_alarm (int signal_number) {}
+
+static void send_alarm_every (int milliseconds)
+{
+  struct sigaction action;
+  struct itimerval interval;
+
+  memset (&action,0,sizeof (action));
+  action.sa_handler = handle_alarm;
+  sigaction (SIGALRM,&action,NULL);
+  interval.it_interval.tv_sec = 0;
+  interval.it_interval.tv_usec = milliseconds * 1000;
+  interval.it_value = interval.it_interval;
+  setitimer (ITIMER_REAL,&interval,NULL);
+}
+
 static void check_connection (const char *connection,const char *flags,
 			      void (*serve) (int client))
 {
@@ -105,7 +130,7 @@ static void check_connection (const char *connection,const char *flags,
   NETSTREAM *stream;
   char name[MAILTMPLEN],buffer[6],*line;
   unsigned int port;
-  time_t start;
+  double start,elapsed;
   pid_t server = start_server (serve,&port);
 
   check (server > 0,connection,"the server starts");
@@ -127,10 +152,13 @@ static void check_connection (const char *connection,const char *flags,
     net_soutr (stream,"12345");
     check (net_getbuffer (stream,5,buffer) && !strcmp (buffer,"12345"),
 	   connection,"it reads a buffer");
-    start = time (0);
+    send_alarm_every (300);
+    start = monotonic_seconds ();
     line = net_getline (stream);
-    check (!line && (time (0) - start) < 10,connection,
-	   "a silent server times out");
+    elapsed = monotonic_seconds () - start;
+    send_alarm_every (0);
+    check (!line && elapsed > 0.99 && elapsed < 10,connection,
+	   "a silent server times out after 1 second, despite signals");
     net_close (stream);
   }
   kill (server,SIGKILL);
