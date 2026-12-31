@@ -556,7 +556,7 @@ long pop3_capa (MAILSTREAM *stream,long flags)
 long pop3_auth (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
 {
   unsigned long i,trial,auths = 0, authsaved = NIL;
-  char *t, *app_pwd = NIL, *base;
+  char *t, *base;
   AUTHENTICATOR *at, *atsaved;
   long ret = NIL;
   long flags = (stream->secure ? AU_SECURE : NIL) |
@@ -650,9 +650,9 @@ long pop3_auth (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
 	  if (!(at->flags & AU_SECURE)) LOCAL->sensitive = T;
 	  if ((*at->client) (pop3_challenge,pop3_response,base,"pop",mb,stream,
 			     net_port(LOCAL->netstream),&trial,usr) && LOCAL->response) {
-	    if (*LOCAL->response == '+') ret = LONGT;
 				/* if main program requested cancellation */
-	    else if (!trial) mm_log ("POP3 Authentication cancelled",ERROR);
+	    if (!trial) mm_log ("POP3 Authentication cancelled",ERROR);
+	    else if (*LOCAL->response == '+') ret = LONGT;
 	  }
 	  LOCAL->sensitive=NIL;	/* unhide */
 	}
@@ -687,12 +687,7 @@ long pop3_auth (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
     trial = 0;			/* initial trial count */
     do {
       pwd[0] = 0;		/* prompt user for password */
-      if(app_pwd) fs_give((void **) &app_pwd);
-      mm_login (mb,usr, &app_pwd,trial++);
-      if(app_pwd){ 
-	strncpy(pwd, app_pwd, MAILTMPLEN);
-	pwd[MAILTMPLEN-1] = '\0';
-      }
+      mm_login (mb,usr,pwd,trial++);
       if (pwd[0]) {		/* send login sequence if have password */
 	if (pop3_send (stream,"USER",usr)) {
 	  LOCAL->sensitive = T;	/* hide this command */
@@ -711,7 +706,6 @@ long pop3_auth (MAILSTREAM *stream,NETMBX *mb,char *pwd,char *usr)
     } while (!ret && pwd[0] && (trial < pop3_maxlogintrials) &&
 	     LOCAL->netstream);
   }
-  if(app_pwd) fs_give((void **) &app_pwd);
   memset (pwd,0,MAILTMPLEN);	/* erase password */
 				/* get capabilities if logged in */
   if (ret && capaok) pop3_capa (stream,flags);

@@ -1035,7 +1035,7 @@ void mm_dlog (char *string)
  *	    trial count
  */
 
-void mm_login (NETMBX *mb,char *username,char **password,long trial)
+void mm_login (NETMBX *mb,char *username,char *password,long trial)
 {
   char *s,tmp[MAILTMPLEN];
   sprintf (s = tmp,"{%s/%s",mb->host,mb->service);
@@ -1050,7 +1050,7 @@ void mm_login (NETMBX *mb,char *username,char **password,long trial)
     if ((s = strchr (username,'\n')) != NULL) *s = '\0';
     s = "password: ";
   }
-  if(strlen (s = getpass (s)) < MAILTMPLEN) *password = cpystr(s);
+  if ((s = getpass (s)) && (strlen (s) < MAILTMPLEN)) strcpy (password,s);
 }
 
 void mm_login_method (NETMBX *mb,char *username, void *login,long trial, char *method)

@@ -57,7 +57,7 @@ long auth_ntlm_client (authchallenge_t challenger, authrespond_t responder,char 
   tSmbNtlmAuthRequest request;
   char tbuf[MAILTMPLEN];
   char ubuf[MAILTMPLEN];
-  char *pass = NIL;
+  char *pass = (char *) fs_get (MAILTMPLEN);
   unsigned long clen;
   unsigned long ulen;
   unsigned long dlen;
@@ -67,8 +67,9 @@ long auth_ntlm_client (authchallenge_t challenger, authrespond_t responder,char 
 				/* get initial (empty) challenge */
   if (challenge = (*challenger) (stream, &clen)) {
     fs_give ((void **) &challenge);
-    mm_login (mb, user, &pass, *trial);
-    if (!pass) {		/* user requested abort */
+    pass[0] = '\0';
+    mm_login (mb, user, pass, *trial);
+    if (!pass[0]) {		/* user requested abort */
       (*responder) (stream, base, NIL, 0);
       *trial = 0;		/* cancel subsequent attempts */
       ret = LONGT;		/* will get a BAD response back */
@@ -104,10 +105,10 @@ long auth_ntlm_client (authchallenge_t challenger, authrespond_t responder,char 
 	  }
 	}
       }
-      if(pass) fs_give((void **) &pass);
     }
   }
-  if(pass) fs_give((void **) &pass);
+  memset (pass, 0, MAILTMPLEN);	/* erase password */
+  fs_give ((void **) &pass);
   if (!ret) *trial = 65535;	/* don't retry if bad protocol */
   return ret;
 }
