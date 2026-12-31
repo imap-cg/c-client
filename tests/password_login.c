@@ -63,6 +63,7 @@ int main (void)
     serve_pop3 (listener);
     return 0;
   }
+  close (listener);
   sprintf (mailbox,"{127.0.0.1:%d/pop3/notls/user=alice}INBOX",
 	   ntohs (address.sin_port));
   is_accepted = can_open (mailbox,"secret");
