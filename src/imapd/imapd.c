@@ -4646,8 +4646,8 @@ void mm_login (NETMBX *mb,char *username,char *password,long trial)
 {
 				/* set user name */
   strncpy (username,*mb->user ? mb->user : (char *) user,NETMAXUSER);
-  strncpy (password,(char *) pass,MAILTMPLEN-1);/* and password */
-  password[MAILTMPLEN-1] = '\0';
+				/* and password, unless too long */
+  if (strlen ((char *) pass) < MAILTMPLEN) strcpy (password,(char *) pass);
 }
 
 void mm_login_method (NETMBX *mb,char *username,void *password,long trial, char *method)
