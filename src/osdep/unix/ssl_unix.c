@@ -80,7 +80,6 @@ static SSLSTREAM *ssl_start(TCPSTREAM *tstream,char *host,unsigned long flags);
 static char *ssl_start_work (SSLSTREAM *stream,char *host,unsigned long flags);
 static int ssl_open_verify (int ok,X509_STORE_CTX *ctx);
 static char *ssl_validate_cert (X509 *cert,char *host);
-static long ssl_compare_hostnames (unsigned char *s,unsigned char *pat);
 static char *ssl_getline_work (SSLSTREAM *stream,unsigned long *size,
 			       long *contd);
 static long ssl_abort (SSLSTREAM *stream);
@@ -89,7 +88,6 @@ static long ssl_abort (SSLSTREAM *stream);
 #define SSL_CTX_TYPE SSL_CTX
 #else
 #define SSL_CTX_TYPE SSL
-#define ASN1_STRING_get0_data ASN1_STRING_data
 #endif /* OPENSSL_1_1_0 */
 
 #if ! defined(OPENSSL_3_0)
@@ -523,102 +521,20 @@ static int ssl_open_verify (int ok,X509_STORE_CTX *ctx)
 
 static char *ssl_validate_cert (X509 *cert,char *host)
 {
-  int i,j,n, m = 0;
-  char *s=NULL,*t,*ret = NIL;
-  void *ext = NIL;
-  GENERAL_NAME *name;
-  X509_NAME *cname;
-  X509_NAME_ENTRY *e;
-  char    buf[256];
+  char address[MAILTMPLEN];
+  size_t length = strlen (host);
 				/* make sure have a certificate */
   if (!cert) return "No certificate from server";
-				/* Method 1: locate CN */
-#if !(defined(OPENSSL_1_1_0) || defined(OPENSSL_3_0))
-  if (cert->name == NIL)
-     ret = "No name in certificate";
-  else if ((s = strstr (cert->name,"/CN=")) != NIL) {
-     m++; /* count that we tried this method */
-     if ((t = strchr (s += 4,'/')) != NIL) *t = '\0';
-				/* host name matches pattern? */
-     ret = ssl_compare_hostnames (host,s) ? NIL :
-      "Server name does not match certificate";
-     if (t) *t = '/';		/* restore smashed delimiter */
-				/* if mismatch, see if in extensions */
-     if (ret && (ext = X509_get_ext_d2i (cert,NID_subject_alt_name,NIL,NIL)) &&
-	(n = sk_GENERAL_NAME_num (ext)))
-       /* older versions of OpenSSL use "ia5" instead of dNSName */
-       for (i = 0; ret && (i < n); i++)
-	 if ((name = sk_GENERAL_NAME_value (ext,i)) &&
-	    (name->type = GEN_DNS) && (s = name->d.ia5->data) &&
-	    ssl_compare_hostnames (host,s)) ret = NIL;
-     if(ext) GENERAL_NAMES_free(ext);
+  if ((host[0] == '[') && (host[length - 1] == ']') &&
+      (length < MAILTMPLEN)) {
+    strcpy (address,host + 1);
+    address[length - 2] = '\0';
+    host = address;
   }
-#endif /* OPENSSL_1_1_0 */
-				/* Method 2, use cname */
-  if(m == 0 || ret != NIL){
-     cname = X509_get_subject_name(cert);
-     for(j = 0, ret = NIL; j < X509_NAME_entry_count(cname) && ret == NIL; j++){
-        if((e = X509_NAME_get_entry(cname, j)) != NULL){
-           X509_NAME_get_text_by_OBJ(cname, X509_NAME_ENTRY_get_object(e), buf, sizeof(buf));
-           s = (char *) buf;
-        }
-        else s = NIL;
-        if (s != NIL) {
-				/* host name matches pattern? */
-	   ret = ssl_compare_hostnames (host,s) ? NIL :
-		 "Server name does not match certificate";
-	   ext = NIL;
-				/* if mismatch, see if in extensions */
-	   if (ret && (ext = X509_get_ext_d2i (cert,NID_subject_alt_name,NIL,NIL)) &&
-		(n = sk_GENERAL_NAME_num (ext)))
-	           /* older versions of OpenSSL use "ia5" instead of dNSName */
-	      for (i = 0; ret && (i < n); i++)
-		  if ((name = sk_GENERAL_NAME_value (ext,i)) &&
-		     (name->type = GEN_DNS) && (s = (char *) ASN1_STRING_get0_data (name->d.ia5)) &&
-		     ssl_compare_hostnames (host,s)) ret = NIL;
-	  if(ext) GENERAL_NAMES_free(ext);
-        }
-     }
-  }
-
-  if (ret == NIL
-#if !(defined(OPENSSL_1_1_0) || defined(OPENSSL_3_0))
-       && !cert->name
-#endif /* OPENSSL_1_1_0 */
-       && !X509_get_subject_name(cert))
-	ret = "No name in certificate";
-
-  if (ret == NIL && s == NIL) 
-	ret = "Unable to locate common name in certificate";
-
-  return ret;
-}
-
-/* Case-independent wildcard pattern match
- * Accepts: base string
- *	    pattern string
- * Returns: T if pattern matches base, else NIL
- */
-
-static long ssl_compare_hostnames (unsigned char *s,unsigned char *pat)
-{
-  long ret = NIL;
-  switch (*pat) {
-  case '*':			/* wildcard */
-    if (pat[1]) {		/* there must be a pattern suffix */
-				/* there is, scan base against it */
-      do if (ssl_compare_hostnames (s,pat+1)) ret = LONGT;
-      while (!ret && (*s != '.') && *s++);
-    }
-    break;
-  case '\0':			/* end of pattern */
-    if (!*s) ret = LONGT;	/* success if base is also at end */
-    break;
-  default:			/* non-wildcard, recurse if match */
-    if (!compare_uchar (*pat,*s)) ret = ssl_compare_hostnames (s+1,pat+1);
-    break;
-  }
-  return ret;
+  if ((X509_check_ip_asc (cert,host,0) == 1) ||
+      (X509_check_host (cert,host,0,X509_CHECK_FLAG_NO_PARTIAL_WILDCARDS,
+			NIL) == 1)) return NIL;
+  return "Server name does not match certificate";
 }
 
 /* SSL receive line
