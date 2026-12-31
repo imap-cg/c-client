@@ -80,7 +80,7 @@ long ip_sockaddrtoport (struct sockaddr *sadr)
 
 void *ip_stringtoaddr (char *text,size_t *len,int *family)
 {
-  unsigned long adr;
+  unsigned int adr;
   struct in_addr *ret;
 				/* get address */
   if ((adr = inet_addr (text)) == -1) ret = NIL;

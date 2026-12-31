@@ -50,6 +50,8 @@ static const NAME_TEST name_tests[] = {
   {"other IPv4 address","[127.0.0.1]",0,"x","IP:127.0.0.2",REJECTED},
   {"octal form of another IPv4 address","[010.0.0.1]",0,"x","IP:10.0.0.1",
    REJECTED},
+  {"IPv4 broadcast address for a host name",HOST,0,"x","IP:255.255.255.255",
+   REJECTED},
   {"common name next to another IPv4 address","[127.0.0.1]",0,"127.0.0.1",
    "IP:127.0.0.2",REJECTED},
   {"subdomain of a host with a leading dot",".example.com",0,"x","DNS:" HOST,
