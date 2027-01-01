@@ -234,6 +234,9 @@ A client program that needs rimap has to set the path first, and must never
 pass it a host name it does not trust:
 	mail_parameters (NIL,SET_RSHPATH,(void *) "/usr/bin/rsh");
 
+     Older versions did set that path.  If you upgrade an existing build tree,
+do "make clean" before you build, or the library keeps the old path.
+
 
 STEP 4:	notes on privileges
 
