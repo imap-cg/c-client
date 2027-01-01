@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <sys/resource.h>
 #include "c-client.h"
 
 #ifdef WITHOUT_MM_LOGIN_METHOD
@@ -14,6 +15,44 @@ static void check (int is_ok,const char *what)
 {
   printf ("%s: %s\n",is_ok ? "ok" : "FAILED",what);
   if (!is_ok) failure_count++;
+}
+
+static long peak_memory (void)
+{
+  struct rusage usage;
+  getrusage (RUSAGE_SELF,&usage);
+  return usage.ru_maxrss;
+}
+
+static void parse_type_and_encoding (BODY *body,char *name)
+{
+  rfc822_parse_content_header (body,"TYPE",name);
+  rfc822_parse_content_header (body,"TRANSFER-ENCODING",name);
+}
+
+static void check_full_tables (void)
+{
+  static char long_name[1000001];
+  char short_name[20];
+  long initial_peak_memory;
+  BODY *body = mail_newbody ();
+  int i;
+
+  for (i = 0; i <= TYPEMAX; i++) {
+    sprintf (short_name,"name-%d",i);
+    parse_type_and_encoding (body,short_name);
+  }
+  check (body->type == TYPEOTHER && body->encoding == ENCOTHER,
+	 "a new name is unknown when its table is full");
+
+  memset (long_name,'x',sizeof (long_name) - 1);
+  initial_peak_memory = peak_memory ();
+  for (i = 0; i < 50; i++) parse_type_and_encoding (body,long_name);
+#ifndef __SANITIZE_ADDRESS__
+  check (peak_memory () < 2 * initial_peak_memory,
+	 "a name that does not fit in its table is freed");
+#endif
+  mail_free_body (&body);
 }
 
 int main (int argc,char *argv[])
@@ -58,6 +97,7 @@ int main (int argc,char *argv[])
   check (font_body->type == 9 && !strcmp (body_types[9],"FONT"),
 	 "a type that is not in the table gets the next number, 9");
   mail_free_body (&font_body);
+  check_full_tables ();
 
   stream = mail_open (NIL,argv[1],OP_READONLY);
   check (stream != NIL,"the mailbox opens");
@@ -97,7 +137,7 @@ void mm_notify (MAILSTREAM *stream,char *string,long errflg) {}
 void mm_list (MAILSTREAM *stream,int delimiter,char *name,long attributes) {}
 void mm_lsub (MAILSTREAM *stream,int delimiter,char *name,long attributes) {}
 void mm_status (MAILSTREAM *stream,char *mailbox,MAILSTATUS *status) {}
-void mm_log (char *string,long errflg) { fprintf (stderr,"%s\n",string); }
+void mm_log (char *string,long errflg) { if (errflg != PARSE) fprintf (stderr,"%s\n",string); }
 void mm_dlog (char *string) {}
 void mm_login (NETMBX *mb,char *user,char *password,long trial) { *user = *password = '\0'; }
 #ifndef WITHOUT_MM_LOGIN_METHOD
