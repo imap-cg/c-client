@@ -98,7 +98,7 @@ long newsrc_newstate (FILE *f,char *group,char state,char *nl)
 {
   long ret = (f && (fputs (group,f) != EOF) && ((putc (state,f)) != EOF) &&
 	      ((putc (' ',f)) != EOF) && (fputs (nl,f) != EOF)) ? LONGT : NIL;
-  if (fclose (f) == EOF) ret = NIL;
+  if (f && (fclose (f) == EOF)) ret = NIL;
   return ret;
 }
 
