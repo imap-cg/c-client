@@ -23,3 +23,5 @@ if(USE_OPENSSL)
   target_link_libraries(many_open_files PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 endif()
 set_tests_properties(many_open_files PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+
+add_c_client_test(newsrc_subscription newsrc_subscription.c)
