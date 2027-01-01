@@ -15,6 +15,7 @@ add_c_client_test(read_local_mailbox_without_mm_login_method
 target_compile_definitions(read_local_mailbox_without_mm_login_method PRIVATE
   WITHOUT_MM_LOGIN_METHOD)
 add_c_client_test(password_login password_login.c)
+add_c_client_test(fetch_body_long_section fetch_body_long_section.c "${mailbox}")
 
 add_c_client_test(many_open_files many_open_files.c)
 if(USE_OPENSSL)
