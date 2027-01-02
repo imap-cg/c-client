@@ -800,8 +800,7 @@ typedef struct mail_envelope {
 #define TYPEIMAGE 5		/* static image */
 #define TYPEVIDEO 6		/* video */
 #define TYPEMODEL 7		/* model */
-#define TYPEALL 8		/* type "*" */
-#define TYPEOTHER 9		/* unknown */
+#define TYPEOTHER 8		/* unknown */
 #define TYPEMAX 15		/* maximum type code */
 
 

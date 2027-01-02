@@ -65,7 +65,7 @@ static const char *errhst = ERRHOST;
 
 char *body_types[TYPEMAX+1] = {
   "TEXT", "MULTIPART", "MESSAGE", "APPLICATION", "AUDIO", "IMAGE", "VIDEO",
-  "MODEL", "*", "X-UNKNOWN"
+  "MODEL", "X-UNKNOWN"
 };
 
 
@@ -669,6 +669,7 @@ void rfc822_parse_content_header (BODY *body,char *name,char *s)
 	body->type = TYPEOTHER;	/* coerce to X-UNKNOWN */
 	sprintf (tmp,"MIME type table overflow: %.100s",s);
 	MM_LOG (tmp,PARSE);
+	fs_give ((void **) &s);
       }
       else {			/* record body type index */
 	body->type = (unsigned short) i;
@@ -710,6 +711,7 @@ void rfc822_parse_content_header (BODY *body,char *name,char *s)
 	body->encoding = ENCOTHER;
 	sprintf (tmp,"MIME encoding table overflow: %.100s",s);
 	MM_LOG (tmp,PARSE);
+	fs_give ((void **) &s);
       }
       else {			/* record body encoding index */
 	body->encoding = (unsigned short) i;
