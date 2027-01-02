@@ -288,6 +288,7 @@ char *graph_filter_string (char *, long *);
 GRAPH_MESSAGE *graph_fetch_msg (MAILSTREAM *, unsigned long);
 long graph_get_attachment_list (MAILSTREAM *, GRAPH_MESSAGE *);
 GRAPH_USER_FOLDERS *graph_get_folder_list (MAILSTREAM *, unsigned char *);
+static void graph_attachment_type (MAILSTREAM *, BODY *, GRAPH_ATTACHMENT *);
 void graph_parse_body_structure (MAILSTREAM *,BODY *, GRAPH_MESSAGE *, char *);
 void graph_update_message (GRAPH_MESSAGE **, JSON_S *);
 void graph_free_address (GRAPH_ADDRESS_S **);
@@ -2647,6 +2648,34 @@ graph_get_attachment_list(MAILSTREAM *stream, GRAPH_MESSAGE *msg)
   return stream && LOCAL && LOCAL->status == HTTP_OK ? LONGT : NIL;
 }
 
+/* Set the type and subtype of a body from the media type of its attachment.
+ * A type that is not known yet is added to body_types.
+ */
+static void
+graph_attachment_type(MAILSTREAM *stream, BODY *body, GRAPH_ATTACHMENT *matt)
+{
+  char *s, *type;
+  int i;
+
+  if(!matt->odata.mediaContentType){
+     stream->unhealthy = T;
+     return;
+  }
+  type = cpystr(matt->odata.mediaContentType);
+  if((s = strchr(type, '/')) != NIL){
+     *s++ = '\0';
+     for(i = 0; (i <= TYPEMAX) && body_types[i]
+		&& compare_cstring(type, body_types[i]); i++);
+     body->type = i <= TYPEMAX ? i : TYPEOTHER;
+     body->subtype = ucase(cpystr(s));
+     if(i <= TYPEMAX && !body_types[i]){	/* assign empty slot */
+	body_types[i] = ucase(type);
+	type = NIL;				/* don't free this string */
+     }
+  }
+  if(type) fs_give((void **) &type);
+}
+
 ENVELOPE *
 graph_structure (MAILSTREAM *stream, unsigned long msgno, BODY **body, long flags)
 {
@@ -2893,24 +2922,7 @@ graph_structure (MAILSTREAM *stream, unsigned long msgno, BODY **body, long flag
 		  if(matt->isInline) continue;
 		  part = part->next = mail_newbody_part();
 		  part->body = *mail_newbody();
-		  if(matt->odata.mediaContentType){
-		     char *s;
-		     s = strchr(matt->odata.mediaContentType, '/');
-		     if(s){
-		        *s = '\0';
-			for(k = 0; (k <= TYPEMAX) && body_types[k]
-				&& compare_cstring(matt->odata.mediaContentType, body_types[k]); k++);
-			if (k <= TYPEMAX) {	/* only if found a slot */
-			   part->body.type = k;	/* set body type */
-			   if(!body_types[k]) {	/* assign empty slot */
-			      body_types[k] = matt->contentType;
-			      matt->odata.mediaContentType = NIL;    /* don't free this string */
-			   }
-			}
-			part->body.subtype = ucase(cpystr(++s));
-		     }
-		  }
-		  else stream->unhealthy = T;
+		  graph_attachment_type(stream, &part->body, matt);
 		  if(matt->id){
 		     part->body.id = fs_get(strlen(matt->id) + 2 + 1 + 8 + 1);
 		     sprintf(part->body.id, "<%s@graph.id>", matt->id);
@@ -2942,25 +2954,7 @@ graph_structure (MAILSTREAM *stream, unsigned long msgno, BODY **body, long flag
 		  if(!matt->isInline) continue;
 		  part = part->next = mail_newbody_part();
 		  part->body = *mail_newbody();
-		  if(matt->odata.mediaContentType){
-		     char *s;
-		     int k;
-		     s = strchr(matt->odata.mediaContentType, '/');
-		     if(s){
-		        *s = '\0';
-			for(k = 0; (k <= TYPEMAX) && body_types[k]
-				&& compare_cstring(matt->odata.mediaContentType, body_types[k]); k++);
-			if (k <= TYPEMAX) {				/* only if found a slot */
-			   part->body.type = k;				/* set body type */
-			   if(!body_types[k]) {				/* assign empty slot */
-			      body_types[k] = matt->contentType;
-			      matt->odata.mediaContentType = NIL;	/* don't free this string */
-			   }
-			}
-			part->body.subtype = ucase(cpystr(++s));
-		     }
-		  }
-		  else stream->unhealthy = T;
+		  graph_attachment_type(stream, &part->body, matt);
 		  if(matt->id){
 		     part->body.id = fs_get(strlen(matt->id) + 2 + 1 + 8 + 1);
 		     sprintf(part->body.id, "<%s@graph.id>", matt->id);
@@ -3902,25 +3896,7 @@ graph_parse_body_structure (MAILSTREAM *stream,BODY *body, GRAPH_MESSAGE *msg, c
 	continue;
      part = part->next = mail_newbody_part();
      part->body = *mail_newbody();
-     if(matt->odata.mediaContentType){
-	char *s;
-	s = strchr(matt->odata.mediaContentType, '/');
-	if(s){
-	   *s = '\0';
-	   for(i = 0; 
-		(i <= TYPEMAX) && body_types[i]
-		&& compare_cstring(matt->odata.mediaContentType, body_types[i]); i++);
-	   if (i <= TYPEMAX) {		/* only if found a slot */
-	      part->body.type = i;	/* set body type */
-	      if (!body_types[i]) {	/* assign empty slot */
-		 body_types[i] = matt->contentType;
-		 matt->odata.mediaContentType = NIL;    /* don't free this string */
-	      }
-	   }
-	   part->body.subtype = ucase(cpystr(++s));
-	}
-     }
-     else stream->unhealthy = T;
+     graph_attachment_type(stream, &part->body, matt);
      if(matt->id){
 	part->body.id = fs_get(strlen(matt->id) + 2 + 1 + 8 + 1);
 	sprintf(part->body.id, "<%s@graph.id>", matt->id);
