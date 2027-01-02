@@ -102,7 +102,6 @@ ACTIVEFILE=/usr/lib/news/active
 SPOOLDIR=/usr/spool
 MAILSPOOL=$(SPOOLDIR)/mail
 NEWSSPOOL=$(SPOOLDIR)/news
-RSHPATH=/usr/ucb/rsh
 MD5PWD=/etc/cram-md5.pwd
 # Tries one of the test alternatives below if not specified.
 LOCKPGM=
@@ -189,7 +188,6 @@ a32:	# AIX 3.2 for RS/6000
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -Dunix=1 -D_BSD" \
 	 BASELDFLAGS="-lbsd"
 
@@ -197,7 +195,6 @@ a41:	# AIX 4.1 for RS/6000
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=psx CHECKPW=a41 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -Dunix=1 -D_BSD -qro -qroconst" \
 	 BASELDFLAGS="-ls"
 
@@ -205,7 +202,6 @@ a52:	# AIX 5.2
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=psx CHECKPW=a41 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -Dunix=1 -D_BSD -qro -qroconst" \
 	 BASELDFLAGS="-ls"
 
@@ -227,7 +223,6 @@ art:	# AIX 2.2.1 for RT
 	 SIGTYPE=sv4 \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/usr/local/news/control/active \
-	 RSHPATH=/bin/rsh \
 	 BASECFLAGS="-g -Dconst= -Dvoid=char" \
 	 RANLIB=true 
 
@@ -235,7 +230,6 @@ asv:	# Altos SVR4
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=sv4 LOGINPW=old \
 	 ACTIVEFILE=/usr/spool/news/active \
-	 RSHPATH=/usr/bin/rcmd \
 	 BASECFLAGS="-Dconst= -DSIGSTOP=SIGKILL" \
 	 BASELDFLAGS="-lsocket -lrpc -lgen -lcrypt -lxenix" \
 	 RANLIB=true
@@ -252,7 +246,6 @@ bs3:	# BSD/i386 3.0 or higher
 	 CHECKPW=bsi LOGINPW=bsi CRXTYPE=nfs \
 	 SPOOLDIR=/var NEWSSPOOL=/var/news/spool \
 	 ACTIVEFILE=/var/news/etc/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" CC=shlicc
 
 bsd:	# BSD UNIX
@@ -265,7 +258,6 @@ bsf:	# FreeBSD
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/usr/local/news/lib/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lcrypt"
 
@@ -274,7 +266,6 @@ bsi:	# BSD/i386
 	 CRXTYPE=nfs \
 	 SPOOLDIR=/var NEWSSPOOL=/var/news/spool \
 	 ACTIVEFILE=/var/news/etc/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)"
 
 bso:	# OpenBSD
@@ -282,7 +273,6 @@ bso:	# OpenBSD
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/usr/local/news/lib/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)"
 
 cvx:	# Convex
@@ -296,7 +286,6 @@ cyg:	# Cygwin - note that most local file drivers don't work!!
 	SIGTYPE=psx CHECKPW=cyg LOGINPW=cyg CRXTYPE=std \
 	SPOOLDIR=/var \
 	ACTIVEFILE=/usr/local/news/lib/active \
-	RSHPATH=/usr/bin/rsh \
 	BASECFLAGS="$(GCCCFLAGS)" \
 	BASELDFLAGS="-lcrypt" \
 	CC=gcc
@@ -306,7 +295,6 @@ d-g:	# Data General DG/UX
 	 SIGTYPE=sv4 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/local/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-g -Dconst=" \
 	 BASELDFLAGS="-lnsl -lsocket" \
 	 RANLIB=true
@@ -316,7 +304,6 @@ d54:	# Data General DG/UX 5.4
 	 SIGTYPE=sv4 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/local/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-g -Dconst=" \
 	 BASELDFLAGS="-lnsl -lsocket" \
 	 RANLIB=true
@@ -324,7 +311,6 @@ d54:	# Data General DG/UX 5.4
 dpx:	# Bull DPX/2
 	$(BUILD) `$(CAT) SPECIALS` OS=sv4 \
 	 SIGTYPE=sv4 CHECKPW=sv4 LOGINPW=sv4 \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-Dconst= -DSYSTEM5 -DSHORT_IDENT" \
 	 BASELDFLAGS="-linet" \
 	 RANLIB=true LN=ln
@@ -334,7 +320,6 @@ drs:	# ICL DRS/NX
 	 SIGTYPE=sv4 CHECKPW=sv4 LOGINPW=sv4 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-O" \
 	 BASELDFLAGS="-lsocket -lgen" \
 	 RANLIB=true
@@ -355,7 +340,6 @@ epx:	# EP/IX
 	 SIGTYPE=sv4 CHECKPW=sv4 LOGINPW=sv4 \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/usr/share/news/active \
-	 RSHPATH=/usr/net/rsh \
 	 BASECFLAGS="-g -systype svr4" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen" \
 	 RANLIB=true
@@ -364,7 +348,6 @@ ga4:	# GCC AIX 4.1 for RS/6000
 	$(BUILD) `$(CAT) SPECIALS` OS=a41 \
 	 SIGTYPE=psx CHECKPW=a41 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -Dunix=1 -D_BSD" \
 	 BASELDFLAGS="-ls"
 
@@ -372,7 +355,6 @@ gas:	# GCC Altos SVR4
 	$(BUILD) `$(CAT) SPECIALS` OS=asv \
 	 SIGTYPE=sv4 LOGINPW=old \
 	 ACTIVEFILE=/usr/spool/news/active \
-	 RSHPATH=/usr/bin/rcmd \
 	 BASECFLAGS="-g -O -DALTOS_SYSTEM_V -DSIGSTOP=SIGKILL" \
 	 BASELDFLAGS="-lsocket -lrpc -lgen -lcrypt -lxenix" \
 	 RANLIB=true CC=gcc
@@ -381,7 +363,6 @@ gh9:	# GCC HP-UX 9.x
 	$(BUILD) `$(CAT) SPECIALS` OS=hpp \
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 RANLIB=true CC=gcc
 
@@ -390,7 +371,6 @@ ghp:	# GCC HP-UX 10.x
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/var/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 RANLIB=true CC=gcc
 
@@ -399,7 +379,6 @@ ghs:	# GCC HP-UX with Trusted Computer Base
 	 SIGTYPE=psx CHECKPW=sec CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/var/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lnet -lV3 -lsec" \
 	 RANLIB=true CC=gcc
@@ -410,7 +389,6 @@ go5:	# GCC 2.7.1 (95q4) SCO Open Server 5.0.x
 	 CREATEPROTO=mmdfproto EMPTYPROTO=mmdfproto \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rcmd \
 	 BASECFLAGS="$(GCCCFLAGS) -I/usr/include -L/lib" \
 	 BASELDFLAGS="-lsocket -lprot -lx -ltinfo -lm" \
 	 RANLIB=true CC=gcc
@@ -419,7 +397,6 @@ gsc:	# Santa Cruz Operation
 	$(BUILD) `$(CAT) SPECIALS` OS=sco \
 	 SIGTYPE=sv4 CHECKPW=sec LOGINPW=sec \
 	 CREATEPROTO=mmdfproto EMPTYPROTO=mmdfproto \
-	 RSHPATH=/usr/bin/rcmd \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lsocket -lprot -lcrypt_i -lx -los" \
 	 RANLIB=true LN=ln CC=gcc
@@ -428,7 +405,6 @@ gsg:	# GCC Silicon Graphics
 	$(BUILD) `$(CAT) SPECIALS` OS=sgi \
 	 SIGTYPE=sv4 CRXTYPE=nfs \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bsd/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 RANLIB=true CC=gcc
 
@@ -437,7 +413,6 @@ gso:	os_sol.h	# GCC Solaris
 	 SIGTYPE=psx CHECKPW=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/usr/share/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen -R/usr/local/ssl/lib" \
 	 RANLIB=true CC=gcc
@@ -461,7 +436,6 @@ h11:	# HP-UX 11i
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/var/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-g -Ae" \
 	 RANLIB=true
 
@@ -469,7 +443,6 @@ hpp:	# HP-UX 9.x
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-g -Aa -D_HPUX_SOURCE" \
 	 BASELDFLAGS="-lnet -lV3" \
 	 RANLIB=true
@@ -479,7 +452,6 @@ hpx:	# HP-UX 10.x
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/var/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-g -Ae" \
 	 BASELDFLAGS="-lnet -lV3" \
 	 RANLIB=true
@@ -498,7 +470,6 @@ lnpno:	# Linux disable support Pluggable Authentication modules
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lcrypt"
 
@@ -507,7 +478,6 @@ lnp:	# Linux Pluggable Authentication modules
 	 SIGTYPE=psx CHECKPW=pam CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="$(PAMLDFLAGS)"
 
@@ -520,13 +490,11 @@ lnx:	# Linux non-shadow passwords
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)"
 
 lyn:	# LynxOS
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 CRXTYPE=nfs \
-	 RSHPATH=/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS=-lbsd \
 	 CC=gcc
@@ -541,7 +509,6 @@ mnt:	# Mint
 	 SIGTYPE=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)"
 
 neb:	# NetBSD
@@ -549,7 +516,6 @@ neb:	# NetBSD
 	 CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/var/db/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lcrypt"
 
@@ -558,7 +524,6 @@ nec:	# NEC UX
 	 SIGTYPE=sv4 CHECKPW=sv4 \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/var/news/lib/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -Kopt=2 -KOlimit=2000" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen" \
 	 RANLIB=true CC=/usr/abiccs/bin/cc
@@ -568,7 +533,6 @@ nto:	# QNX Neutrino RTP
 	 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -O"
 
 nxt:	# NEXTSTEP
@@ -602,14 +566,12 @@ osx:	# Mac OS X
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCC4CFLAGS)"
 
 ptx:	# PTX
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=psx CHECKPW=svo LOGINPW=sv4 CRXTYPE=nfs \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bin/resh \
 	 BASECFLAGS="-Wc,-O3 -Wc,-seq -Dprivate=PRIVATE" \
 	 BASELDFLAGS="-lseq -lsec -lsocket -linet -lnsl -lgen" \
 	 RANLIB=true
@@ -624,13 +586,11 @@ qn6:	# QNX 6
 	 CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCFLAGS)"
 
 qnx:	# QNX
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 CHECKPW=psx LOGINPW=old \
-	 RSHPATH=/usr/ucb/rsh \
 	 BASECFLAGS="-Otax -g -Dunix=1 -D_POSIX_SOURCE" \
 	 BASELDFLAGS="-g -N128k -llogin -lsocket -lunix"
 
@@ -645,7 +605,6 @@ sc5:	# SCO Open Server 5.0
 	 CREATEPROTO=mmdfproto EMPTYPROTO=mmdfproto \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rcmd \
 	 BASECFLAGS="-O3 -s -belf" \
 	 BASELDFLAGS="-lsocket -lprot -lx -ltinfo -lm" \
 	 RANLIB=true
@@ -654,7 +613,6 @@ sco:	# Santa Cruz Operation
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=sv4 CHECKPW=sec LOGINPW=sec \
 	 CREATEPROTO=mmdfproto EMPTYPROTO=mmdfproto \
-	 RSHPATH=/usr/bin/rcmd \
 	 BASECFLAGS="-O3" \
 	 BASELDFLAGS="-lsocket -lprot -lcrypt_i -lx -los" \
 	 RANLIB=true LN=ln
@@ -665,7 +623,6 @@ sgi:	# Silicon Graphics
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=sv4 CRXTYPE=nfs \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bsd/rsh \
 	 BASECFLAGS="-g3 -O2 -Olimit 8192" \
 	 RANLIB=true
 
@@ -673,7 +630,6 @@ sg6:	# Silicon Graphics, IRIX 6.5
 	MAKEFLAGS= $(BUILD) `$(CAT) SPECIALS` OS=sgi \
 	 SIGTYPE=sv4 CRXTYPE=nfs \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bsd/rsh \
 	 BASECFLAGS="-g3 -O2 -OPT:Olimit=0 -woff 1110,1116" \
 	 RANLIB=true
 
@@ -684,7 +640,6 @@ shp:	# HP-UX with Trusted Computer Base
 	 SIGTYPE=psx CHECKPW=sec CRXTYPE=nfs \
 	 SPOOLDIR=/var \
 	 ACTIVEFILE=/var/news/active \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-g -Ae" \
 	 BASELDFLAGS="-lnet -lV3 -lsec" \
 	 RANLIB=true
@@ -697,7 +652,6 @@ slx:	# Secure Linux
 	 SIGTYPE=psx CHECKPW=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lcrypt"
 
@@ -709,7 +663,6 @@ sl4:	# Secure Linux using libc4
 	 SIGTYPE=psx CHECKPW=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)" \
 	 BASELDFLAGS="-lshadow"
 
@@ -721,7 +674,6 @@ sl5:	# Secure Linux using libc5
 	 SIGTYPE=psx CHECKPW=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="$(GCCCFLAGS)"
 
 snx:	# Siemens Nixdorf SINIX and Reliant UNIX
@@ -729,7 +681,6 @@ snx:	# Siemens Nixdorf SINIX and Reliant UNIX
 	 SIGTYPE=psx CHECKPW=sv4 \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/usr/share/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -D_SYS_CLOCK_H -Dconst=" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen" \
 	 RANLIB=true
@@ -742,7 +693,6 @@ soc:	os_sol.h	# Solaris with cc
 	 SIGTYPE=psx CHECKPW=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/usr/share/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -O -w" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen -R/usr/local/ssl/lib" \
 	 RANLIB=true CC=/opt/SUNWspro/bin/cc
@@ -790,7 +740,6 @@ sol:	os_sol.h	# Solaris
 	 SIGTYPE=psx CHECKPW=psx CRXTYPE=nfs \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/usr/share/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -O2" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen -R/usr/local/ssl/lib" \
 	 RANLIB=true CC=ucbcc
@@ -812,7 +761,6 @@ sua:	# Windows Vista Subsystem for UNIX Applications
 	 SIGTYPE=psx CRXTYPE=nfs LOGINPW=old \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/var/lib/news/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g -O2" \
 	 BASELDFLAGS="-lcrypt"
 
@@ -827,7 +775,6 @@ sv2:	# SVR2
 	$(BUILD) `$(CAT) SPECIALS` OS=$@ \
 	 SIGTYPE=sv4 LOGINPW=old \
 	 MAILSPOOL=/usr/mail \
-	 RSHPATH=/usr/bin/remsh \
 	 BASECFLAGS="-Dconst= -DSYSTEM5 -DSHORT_IDENT -I/usr/ethernet/include" \
 	 BASELDFLAGS="-lnet" \
 	 RANLIB=true LN=ln
@@ -837,7 +784,6 @@ sv4:	# SVR4
 	 SIGTYPE=sv4 CHECKPW=sv4 LOGINPW=sv4 \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/usr/share/news/active \
-	 RSHPATH=/usr/bin/resh \
 	 BASECFLAGS="-g -Dconst=" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen" \
 	 RANLIB=true
@@ -853,7 +799,6 @@ uw2:	# UnixWare SVR4.2
 	 SIGTYPE=sv4 CHECKPW=sv4 \
 	 SPOOLDIR=/var/spool MAILSPOOL=/var/mail \
 	 ACTIVEFILE=/var/news/lib/active \
-	 RSHPATH=/usr/bin/rsh \
 	 BASECFLAGS="-g" \
 	 BASELDFLAGS="-lsocket -lnsl -lgen" \
 	 RANLIB=true
@@ -995,7 +940,7 @@ onceenv:
 	 -DMD5ENABLE=\"$(MD5PWD)\" -DMAILSPOOL=\"$(MAILSPOOL)\" \
 	 -DANONYMOUSHOME=\"$(MAILSPOOL)/anonymous\" \
 	 -DACTIVEFILE=\"$(ACTIVEFILE)\" -DNEWSSPOOL=\"$(NEWSSPOOL)\" \
-	 -DRSHPATH=\"$(RSHPATH)\" -DLOCKPGM=\"$(LOCKPGM)\" \
+	 -DLOCKPGM=\"$(LOCKPGM)\" \
 	 -DLOCKPGM1=\"$(LOCKPGM1)\" -DLOCKPGM2=\"$(LOCKPGM2)\" \
 	 -DLOCKPGM3=\"$(LOCKPGM3)\" -DLOCKPGM4=\"$(LOCKPGM4)\" > OSCFLAGS
 	echo $(BASELDFLAGS) $(EXTRALDFLAGS) > LDFLAGS

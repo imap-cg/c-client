@@ -228,6 +228,15 @@ pipes to that process' standard I/O instead of a TCP socket.  You can set up
 `e-mail only accounts' by making the shell be something which accepts only
 that string and not ordinary UNIX shell commands.
 
+     The build does not set a path to rsh, so the library does not start rsh
+by itself: a crafted host name could then run other commands (CVE-2018-19518).
+A client program that needs rimap has to set the path first, and must never
+pass it a host name it does not trust:
+	mail_parameters (NIL,SET_RSHPATH,(void *) "/usr/bin/rsh");
+
+     Older versions did set that path.  If you upgrade an existing build tree,
+do "make clean" before you build, or the library keeps the old path.
+
 
 STEP 4:	notes on privileges
 
