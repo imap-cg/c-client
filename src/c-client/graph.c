@@ -685,8 +685,10 @@ graph_folder_and_base(MAILSTREAM *stream, char *mailbox, unsigned char **basep)
    do {
       *e = '\0';
       if(LOCAL->folders) graph_free_folders(&LOCAL->folders);
-      LOCAL->folders = graph_get_folder_list(stream, base);
-      for(gf = LOCAL->folders; b && *b && gf; gf = gf->next){
+      gf = graph_get_folder_list(stream, base);
+      if(!LOCAL) break;			/* closed, for example without a token */
+      LOCAL->folders = gf;
+      for(; b && *b && gf; gf = gf->next){
 	if(!compare_cstring(gf->displayName, b)){
 	   buffer_add(&base, "/");
 	   buffer_add(&base, gf->id);
@@ -738,8 +740,11 @@ graph_list (MAILSTREAM *stream, char *ref, char *pat)
    }
 
    gf = graph_folder_and_base(stream, ref, &base);
-   if(LOCAL->folders) graph_free_folders(&LOCAL->folders);
-   LOCAL->folders = graph_get_folder_list(stream, base);
+   if(LOCAL){
+      if(LOCAL->folders) graph_free_folders(&LOCAL->folders);
+      gf = graph_get_folder_list(stream, base);
+      if(LOCAL) LOCAL->folders = gf;
+   }
    if(base) fs_give((void **) &base);
 
    if(stream && LOCAL){
@@ -794,6 +799,10 @@ long graph_create (MAILSTREAM *stream,char *mailbox)
      if(f){
 	*f++ = '\0';
 	gfolder = graph_folder_and_base(stream, mbx, &base);
+	if(!LOCAL){
+	   if(base) fs_give((void **) &base);
+	   return NIL;
+	}
      }
      else{
 	f = mbx;
@@ -811,7 +820,8 @@ long graph_create (MAILSTREAM *stream,char *mailbox)
      sprintf(json, "{\"displayName\":\"%s\",\"isHidden\":false}", f);
      LOCAL->private = (void *) json;
      graph_send_command(stream);
-     if(LOCAL->private) fs_give((void **) &LOCAL->private);
+     if(LOCAL) LOCAL->private = NIL;
+     fs_give((void **) &json);
   }
   return stream && LOCAL && LOCAL->status == HTTP_OK_CREATED ? LONGT : NIL;
 }
@@ -3959,7 +3969,9 @@ graph_send_command (MAILSTREAM *stream)
      LOCAL->http_stream = graph_open_netstream(stream);
 
   if (!graph_auth (stream,&mb)){
-      LOCAL->netstream = NIL;
+      LOCAL->netstream = NIL;	/* http_stream has it, or closed it already */
+      http_close(LOCAL->http_stream);
+      LOCAL->http_stream = NIL;
       graph_close(stream, NIL);
   }
 
