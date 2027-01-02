@@ -3969,7 +3969,9 @@ graph_send_command (MAILSTREAM *stream)
      LOCAL->http_stream = graph_open_netstream(stream);
 
   if (!graph_auth (stream,&mb)){
-      LOCAL->netstream = NIL;
+      LOCAL->netstream = NIL;	/* http_stream has it, or closed it already */
+      http_close(LOCAL->http_stream);
+      LOCAL->http_stream = NIL;
       graph_close(stream, NIL);
   }
 

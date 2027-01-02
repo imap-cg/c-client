@@ -6,6 +6,8 @@
 #define GRAPH_SEND_MAIL 14	/* GraphSendMail in graph.c: open without a login */
 
 static int failure_count = 0;
+static int open_connection_count = 0;
+static char *token = NIL;	/* NIL if the user cancels the login */
 
 static void check (int is_ok,const char *what)
 {
@@ -13,11 +15,11 @@ static void check (int is_ok,const char *what)
   if (!is_ok) failure_count++;
 }
 
-/* A connection that no one answers, as the login ends before it is used. */
+/* A connection that fails as soon as something is sent. */
 static void *fake_open (char *host,char *service,unsigned long port)
 {
-  static int connection;
-  return &connection;
+  open_connection_count++;
+  return fs_get (1);
 }
 static char *fake_getline (void *stream) { return NIL; }
 static long fake_getbuffer (void *stream,unsigned long size,char *buffer)
@@ -25,7 +27,11 @@ static long fake_getbuffer (void *stream,unsigned long size,char *buffer)
 static long fake_soutr (void *stream,char *string) { return NIL; }
 static long fake_sout (void *stream,char *string,unsigned long size)
 { return NIL; }
-static void fake_close (void *stream) {}
+static void fake_close (void *stream)
+{
+  open_connection_count--;
+  fs_give (&stream);
+}
 static char *fake_host (void *stream) { return "graph.microsoft.com"; }
 static unsigned long fake_port (void *stream) { return 443; }
 static char *fake_getsize (void *stream,unsigned long size) { return NIL; }
@@ -68,6 +74,12 @@ int main (void)
     check (T,"the list of folders ends");
     mail_close (stream);
   }
+  check (!open_connection_count,"each connection is closed");
+
+  token = "token";
+  check (!mail_open (NIL,GRAPH "Custom",NIL),
+	 "a folder does not open when the connection breaks");
+  check (!open_connection_count,"that connection is closed once");
   return failure_count ? 1 : 0;
 }
 
@@ -82,9 +94,12 @@ void mm_status (MAILSTREAM *stream,char *mailbox,MAILSTATUS *status) {}
 void mm_log (char *string,long errflg) { fprintf (stderr,"%s\n",string); }
 void mm_dlog (char *string) {}
 void mm_login (NETMBX *mb,char *user,char *password,long trial) { *user = *password = '\0'; }
-/* The user cancels the login: no token. */
 void mm_login_method (NETMBX *mb,char *user,void *login,long trial,
-		      char *method) { *user = '\0'; }
+		      char *method)
+{
+  strcpy (user,token ? "alice" : "");
+  if (token) ((OAUTH2_S *) login)->access_token = cpystr (token);
+}
 void mm_critical (MAILSTREAM *stream) {}
 void mm_nocritical (MAILSTREAM *stream) {}
 long mm_diskerror (MAILSTREAM *stream,long errcode,long serious) { return NIL; }
