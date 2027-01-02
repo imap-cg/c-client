@@ -637,7 +637,7 @@ MAILSTREAM *mmdf_open (MAILSTREAM *stream)
 				/* no, first time through? */
       else if (retry-- == KODRETRY) {
 				/* learned other guy's PID and can signal? */
-	if (i && !kill ((int) i,SIGUSR2)) {
+	if (i && (i != getpid ()) && !kill ((int) i,SIGUSR2)) {
 	  sprintf (tmp,"Trying to get mailbox lock from process %ld",i);
 	  MM_LOG (tmp,WARN);
 	}
