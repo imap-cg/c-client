@@ -23,3 +23,10 @@ if(USE_OPENSSL)
   target_link_libraries(many_open_files PRIVATE OpenSSL::SSL OpenSSL::Crypto)
 endif()
 set_tests_properties(many_open_files PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+
+if(USE_OPENSSL)
+  add_c_client_test(check_certificate_names check_certificate_names.c)
+  target_link_libraries(check_certificate_names PRIVATE
+    OpenSSL::SSL OpenSSL::Crypto)
+  set_tests_properties(check_certificate_names PROPERTIES TIMEOUT 60)
+endif()
