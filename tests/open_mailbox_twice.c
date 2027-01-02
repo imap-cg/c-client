@@ -1,3 +1,4 @@
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -5,6 +6,7 @@
 #include "c-client.h"
 
 static int failure_count = 0;
+static char path[32];
 
 static void check (int is_ok,const char *driver,const char *what)
 {
@@ -12,16 +14,29 @@ static void check (int is_ok,const char *driver,const char *what)
   if (!is_ok) failure_count++;
 }
 
-/* Without the fix, the second mail_open() ends this program with SIGUSR2. */
+/* Without the fix, the second mail_open() sends SIGUSR2 to this program. */
+static void signaled (int sig)
+{
+  static char message[] = "FAILED: SIGUSR2 from our own process\n";
+  ssize_t ignored = write (STDERR_FILENO,message,sizeof (message) - 1);
+  (void) ignored;
+  unlink (path);
+  _exit (1);
+}
+
 static void open_twice (char *driver,char *content)
 {
-  char path[] = "/tmp/c-client-test-XXXXXX";
   MAILSTREAM *first,*second;
-  int fd = mkstemp (path);
+  int fd;
 
-  if ((fd < 0) ||
-      (write (fd,content,strlen (content)) != (ssize_t) strlen (content))) {
+  strcpy (path,"/tmp/c-client-test-XXXXXX");
+  if ((fd = mkstemp (path)) < 0) {
     perror (path);
+    exit (2);
+  }
+  if (write (fd,content,strlen (content)) != (ssize_t) strlen (content)) {
+    perror (path);
+    unlink (path);
     exit (2);
   }
   close (fd);
@@ -43,6 +58,7 @@ int main (void)
 {
 #include "linkage.c"
 
+  signal (SIGUSR2,signaled);
   open_twice ("unix",
 	      "From alice@example.com Mon Jan  4 10:00:00 2027\n"
 	      "Subject: Hello\n\nHello Bob.\n\n");
